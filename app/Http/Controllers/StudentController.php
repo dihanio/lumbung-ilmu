@@ -19,13 +19,34 @@ class StudentController extends Controller
     {
         if ($request->isMethod('post')) {
             $request->validate([
-                'nis' => 'required|string|max:255',
+                'name' => 'required|string|max:255',
             ]);
 
-            $student = Student::where('nis', $request->nis)->first();
+            // Normalize input name
+            $searchName = trim($request->name);
+            
+            // Try exact match first (case insensitive)
+            $student = Student::whereRaw('LOWER(name) = LOWER(?)', [$searchName])->first();
+            
+            if (!$student) {
+                // Try partial match (case insensitive)
+                $student = Student::whereRaw('LOWER(name) LIKE LOWER(?)', ['%' . $searchName . '%'])->first();
+            }
 
             if (!$student) {
-                return back()->withErrors(['nis' => 'NIS tidak ditemukan.']);
+                // Find similar names for suggestion
+                $similarStudents = Student::whereRaw('LOWER(name) LIKE LOWER(?)', ['%' . $searchName . '%'])
+                    ->limit(3)
+                    ->pluck('name')
+                    ->toArray();
+                
+                $errorMessage = 'Nama siswa tidak ditemukan. Pastikan nama yang dimasukkan sesuai dengan data yang terdaftar.';
+                
+                if (!empty($similarStudents)) {
+                    $errorMessage .= ' Mungkin yang Anda maksud: ' . implode(', ', $similarStudents);
+                }
+                
+                return back()->withErrors(['name' => $errorMessage])->withInput();
             }
 
             // Check if already attended today
@@ -34,7 +55,7 @@ class StudentController extends Controller
                 ->first();
 
             if ($todayAttendance) {
-                return back()->withErrors(['nis' => 'Anda sudah melakukan absensi hari ini.']);
+                return back()->withErrors(['name' => 'Anda sudah melakukan absensi hari ini.'])->withInput();
             }
 
             // Create attendance record

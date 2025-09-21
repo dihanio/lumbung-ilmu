@@ -13,7 +13,7 @@
             Absensi Digital
         </h1>
         <p class="text-xl text-gray-600 leading-relaxed">
-            Masukkan NIS Anda untuk melakukan absensi masuk perpustakaan
+            Masukkan nama Anda untuk melakukan absensi masuk perpustakaan
         </p>
     </div>
 
@@ -23,26 +23,43 @@
             @csrf
             
             <div class="space-y-4">
-                <label for="nis" class="block text-lg font-semibold text-gray-800">
-                    <i class="fas fa-id-card mr-3 text-blue-600"></i>
-                    Nomor Induk Siswa (NIS)
+                <label for="name" class="block text-lg font-semibold text-gray-800">
+                    <i class="fas fa-user mr-3 text-blue-600"></i>
+                    Nama Siswa
                 </label>
                 <div class="relative">
                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                         <i class="fas fa-user-graduate text-gray-400 text-lg"></i>
                     </div>
                     <input type="text" 
-                           name="nis" 
-                           id="nis" 
-                           value="{{ old('nis') }}"
+                           name="name" 
+                           id="name" 
+                           value="{{ old('name') }}"
                            class="w-full pl-12 pr-4 py-4 border-2 border-gray-200 rounded-2xl text-lg focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition-all duration-300"
-                           placeholder="Contoh: 2024001"
+                           placeholder="Ketik minimal 1 huruf untuk mencari nama..."
+                           autocomplete="off"
                            required
                            autofocus>
+                    
+                    <!-- Custom Dropdown -->
+                    <div id="student-dropdown" class="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg hidden max-h-60 overflow-y-auto">
+                        <!-- Results will be populated here -->
+                    </div>
+                    
+                    <!-- Loading indicator -->
+                    <div id="loading-indicator" class="absolute right-4 top-1/2 transform -translate-y-1/2 hidden">
+                        <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-500"></div>
+                    </div>
                 </div>
+                @error('name')
+                    <div class="mt-2 text-sm text-red-600 ml-4">
+                        <i class="fas fa-exclamation-circle mr-2"></i>
+                        {{ $message }}
+                    </div>
+                @enderror
                 <p class="text-sm text-gray-500 ml-4">
                     <i class="fas fa-info-circle mr-2"></i>
-                    Masukkan NIS yang sudah terdaftar di sistem
+                    Masukkan nama yang sudah terdaftar di sistem
                 </p>
             </div>
 
@@ -72,7 +89,7 @@
             <ul class="space-y-3 text-sm text-gray-600">
                 <li class="flex items-start">
                     <span class="w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-xs font-bold mr-3 mt-0.5">1</span>
-                    <span>Masukkan NIS Anda di kolom input</span>
+                    <span>Masukkan nama lengkap Anda di kolom input</span>
                 </li>
                 <li class="flex items-start">
                     <span class="w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-xs font-bold mr-3 mt-0.5">2</span>
@@ -104,11 +121,11 @@
                 </li>
                 <li class="flex items-start">
                     <i class="fas fa-check-circle text-green-500 mr-3 mt-0.5"></i>
-                    <span>NIS harus sudah terdaftar di sistem</span>
+                    <span>Nama harus sudah terdaftar di sistem</span>
                 </li>
                 <li class="flex items-start">
                     <i class="fas fa-check-circle text-green-500 mr-3 mt-0.5"></i>
-                    <span>Buku hanya dapat dibaca di perpustakaan</span>
+                    <span>Masukkan nama lengkap sesuai data siswa</span>
                 </li>
                 <li class="flex items-start">
                     <i class="fas fa-check-circle text-green-500 mr-3 mt-0.5"></i>
@@ -141,3 +158,155 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const nameInput = document.getElementById('name');
+    const dropdown = document.getElementById('student-dropdown');
+    const loadingIndicator = document.getElementById('loading-indicator');
+    let searchTimeout;
+    let selectedIndex = -1;
+    let students = [];
+
+    // Function to show dropdown
+    function showDropdown() {
+        dropdown.classList.remove('hidden');
+    }
+
+    // Function to hide dropdown
+    function hideDropdown() {
+        dropdown.classList.add('hidden');
+        selectedIndex = -1;
+    }
+
+    // Function to search students
+    function searchStudents(query) {
+        if (query.length < 1) {
+            hideDropdown();
+            return;
+        }
+
+        loadingIndicator.classList.remove('hidden');
+
+        fetch(`{{ route('api.students.search') }}?q=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(data => {
+                students = data;
+                renderDropdown(data);
+                loadingIndicator.classList.add('hidden');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                loadingIndicator.classList.add('hidden');
+                hideDropdown();
+            });
+    }
+
+    // Function to render dropdown
+    function renderDropdown(studentList) {
+        if (studentList.length === 0) {
+            dropdown.innerHTML = `
+                <div class="p-4 text-gray-500 text-center">
+                    <i class="fas fa-search mr-2"></i>
+                    Tidak ada siswa yang ditemukan
+                </div>
+            `;
+            showDropdown();
+            return;
+        }
+
+        dropdown.innerHTML = studentList.map((student, index) => `
+            <div class="student-item p-3 cursor-pointer hover:bg-blue-50 flex items-center transition-colors ${index === selectedIndex ? 'bg-blue-50' : ''}" 
+                 data-name="${student.name}" data-index="${index}">
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center mr-3">
+                    <i class="fas fa-user text-white text-sm"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="font-semibold text-gray-800">${student.name}</div>
+                    <div class="text-sm text-gray-500">NIS: ${student.nis}</div>
+                </div>
+            </div>
+        `).join('');
+
+        showDropdown();
+
+        // Add click event listeners to student items
+        dropdown.querySelectorAll('.student-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const studentName = this.getAttribute('data-name');
+                nameInput.value = studentName;
+                hideDropdown();
+                nameInput.focus();
+            });
+        });
+    }
+
+    // Input event listener with debouncing
+    nameInput.addEventListener('input', function() {
+        const query = this.value.trim();
+        
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            searchStudents(query);
+        }, 300); // 300ms debounce
+    });
+
+    // Focus event listener
+    nameInput.addEventListener('focus', function() {
+        if (this.value.trim().length >= 1) {
+            searchStudents(this.value.trim());
+        }
+    });
+
+    // Keyboard navigation
+    nameInput.addEventListener('keydown', function(e) {
+        if (!dropdown.classList.contains('hidden')) {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                selectedIndex = Math.min(selectedIndex + 1, students.length - 1);
+                updateSelection();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                selectedIndex = Math.max(selectedIndex - 1, -1);
+                updateSelection();
+            } else if (e.key === 'Enter' && selectedIndex >= 0) {
+                e.preventDefault();
+                nameInput.value = students[selectedIndex].name;
+                hideDropdown();
+            } else if (e.key === 'Escape') {
+                hideDropdown();
+            }
+        }
+    });
+
+    // Function to update visual selection
+    function updateSelection() {
+        dropdown.querySelectorAll('.student-item').forEach((item, index) => {
+            if (index === selectedIndex) {
+                item.classList.add('bg-blue-50');
+            } else {
+                item.classList.remove('bg-blue-50');
+            }
+        });
+    }
+
+    // Click outside to close dropdown
+    document.addEventListener('click', function(e) {
+        if (!nameInput.contains(e.target) && !dropdown.contains(e.target)) {
+            hideDropdown();
+        }
+    });
+
+    // Prevent form submission if no student is selected from dropdown
+    nameInput.closest('form').addEventListener('submit', function(e) {
+        const inputValue = nameInput.value.trim();
+        if (inputValue.length < 1) {
+            e.preventDefault();
+            nameInput.focus();
+            return false;
+        }
+    });
+});
+</script>
+@endpush

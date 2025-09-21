@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\ExcelController;
+use App\Http\Controllers\Api\StudentApiController;
 use Illuminate\Support\Facades\Route;
 
 // Your existing routes
@@ -9,6 +10,9 @@ Route::get('/', [StudentController::class, 'index'])->name('home');
 Route::match(['get', 'post'], '/attendance', [StudentController::class, 'attendance'])->name('attendance');
 Route::get('/books', [StudentController::class, 'books'])->name('books');
 Route::get('/books/{book}', [StudentController::class, 'bookDetail'])->name('books.detail');
+
+// API Routes for autocomplete
+Route::get('/api/students/search', [StudentApiController::class, 'search'])->name('api.students.search');
 
 // Excel Import/Export Routes
 Route::prefix('excel')->group(function () {

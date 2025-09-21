@@ -97,7 +97,7 @@
             </div>
         @endif
 
-        @if($errors->any())
+        @if($errors->any() && !in_array(Route::currentRouteName(), ['attendance']))
             <div class="mb-6 bg-red-50 text-red-800 px-6 py-4 rounded-xl shadow-sm">
                 <div class="flex items-center mb-2">
                     <i class="fas fa-exclamation-triangle text-red-600 mr-3"></i>
@@ -237,5 +237,7 @@
             }
         });
     </script>
+    
+    @stack('scripts')
 </body>
 </html>

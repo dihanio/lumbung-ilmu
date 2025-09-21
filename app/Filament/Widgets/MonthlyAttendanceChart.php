@@ -22,10 +22,10 @@ class MonthlyAttendanceChart extends ChartWidget
         $currentYear = Carbon::now()->year;
         
         $monthlyData = Attendance::select(
-            DB::raw('MONTH(date) as month'),
+            DB::raw("CAST(strftime('%m', date) AS INTEGER) as month"),
             DB::raw('COUNT(*) as total')
         )
-            ->whereYear('date', $currentYear)
+            ->whereRaw("strftime('%Y', date) = ?", [$currentYear])
             ->groupBy('month')
             ->orderBy('month')
             ->get();

@@ -52,11 +52,11 @@
             </div>
             <div>
                 <h3 class="text-xl font-bold text-gray-800">Absensi Digital</h3>
-                <p class="text-gray-600 text-sm">Sistem absensi modern dengan NIS</p>
+                <p class="text-gray-600 text-sm">Sistem absensi modern dengan nama siswa</p>
             </div>
         </div>
         <p class="text-gray-600 mb-6 leading-relaxed">
-            Lakukan absensi dengan mudah menggunakan Nomor Induk Siswa (NIS) Anda. Sistem yang cepat dan akurat untuk mencatat kehadiran di perpustakaan.
+            Lakukan absensi dengan mudah menggunakan nama lengkap Anda. Sistem yang cepat dan akurat untuk mencatat kehadiran di perpustakaan.
         </p>
         <a href="{{ route('attendance') }}" class="inline-flex items-center text-blue-600 font-semibold hover:text-blue-700 transition-colors">
             Mulai Absensi
